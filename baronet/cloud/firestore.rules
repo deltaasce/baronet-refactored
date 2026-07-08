@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Raw readings: Only cloud functions (admin SDK) can write, users can't read raw PII
+    match /pressure_readings/{readingId} {
+      allow read: if false; 
+      allow write: if false; // Handled via Admin SDK in Cloud Functions
+    }
+    
+    // Alerts: Users can read alerts for their specific H3 grid
+    match /alerts/{alertId} {
+      allow read: if true; // Handled via FCM topics mostly, but readable for dashboard
+      allow write: if false;
+    }
+  }
+}

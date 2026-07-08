@@ -1,0 +1,60 @@
+# Monorepo root .gitignore
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Testing
+coverage/
+
+# Expo
+.expo/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# Next.js / React build outputs
+.next/
+out/
+lib/
+*.tsbuildinfo
+
+# Android/iOS native build directories (if any in workspaces)
+android/.gradle/
+android/app/build/
+android/build/
+ios/Pods/
+ios/build/
+*.xcworkspace
+*.xcodeproj
+
+# Local env files containing secrets/API keys
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+*.env
+
+# Large archives
+Codebase.zip
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+lint.out
+
+# OS files
+.DS_Store
+Thumbs.db

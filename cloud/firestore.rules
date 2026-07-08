@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is authenticated via Firebase Auth
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // pressure_readings: Clients can ONLY create their own, cannot read or update
+    match /pressure_readings/{docId} {
+      allow create: if isSignedIn() 
+                    && request.resource.data.deviceId == request.auth.uid
+                    && request.resource.data.readings.size() <= 100; // Prevent payload bloat
+      allow read, update, delete: if false; // Only Cloud Functions Admin SDK can read/delete
+    }
+
+    // alerts: Publicly readable, but only Admin SDK can write
+    match /alerts/{alertId} {
+      allow read: if true;
+      allow write: if false; 
+    }
+
+    // grid_aggregations: Readable by app for MapScreen, write only by Admin SDK
+    match /grid_aggregations/{aggId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+    
+    match /user_reports/{reportId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /user_feedback/{feedbackId} {
+      allow create: if isSignedIn();
+      allow read, update, delete: if false; // Admin SDK only
+    }
+
+    // Default deny all other collections (includes iot_devices, nws_alerts, storm_retrospectives)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

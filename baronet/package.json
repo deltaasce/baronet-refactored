@@ -1,0 +1,14 @@
+{
+  "name": "baronet-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "app",
+    "cloud/functions",
+    "dashboard"
+  ],
+  "scripts": {
+    "lint": "yarn workspaces run lint",
+    "test": "yarn workspaces run test"
+  }
+}

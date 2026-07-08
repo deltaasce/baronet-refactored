@@ -1,0 +1,18 @@
+name: CI Mobile App
+on:
+  push:
+    paths: ['app/**']
+  pull_request:
+    paths: ['app/**']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 18
+      - name: Install dependencies
+        run: cd app && npm install
+      - name: Lint TS
+        run: cd app && npm run ts:check

@@ -1,0 +1,29 @@
+name: Deploy to Google Play Beta Tracks
+on:
+  push:
+    tags:
+      - 'v*-internal' # Triggers Internal Testing
+      - 'v*-open'     # Triggers Open Testing (Public Beta)
+
+jobs:
+  eas-submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm install
+      - name: Determine Track
+        id: track
+        run: |
+          if [[ ${{ github.ref }} == *"-internal" ]]; then
+            echo "track=internal" >> $GITHUB_OUTPUT
+          else
+            echo "track=open" >> $GITHUB_OUTPUT
+          fi
+      - name: Submit to Play Store
+        run: eas submit --platform android --profile production --latest
+        env:
+          GOOGLE_PLAY_TRACK: ${{ steps.track.outputs.track }}

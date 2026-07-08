@@ -1,0 +1,21 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "pressure_readings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "h3Index", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "grid_aggregations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "h3Index", "order": "ASCENDING" },
+        { "fieldPath": "windowStart", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

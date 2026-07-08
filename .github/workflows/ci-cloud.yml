@@ -1,0 +1,18 @@
+name: CI Cloud Functions
+on:
+  push:
+    paths: ['cloud/**']
+  pull_request:
+    paths: ['cloud/**']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 18
+      - name: Install dependencies
+        run: cd cloud/functions && npm install
+      - name: Build
+        run: cd cloud/functions && npm run build

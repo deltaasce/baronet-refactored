@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "BaroNet",
+    "slug": "baronet",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.baronet"
+    },
+    "android": {
+      "package": "com.baronet"
+    },
+    "web": {},
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}
