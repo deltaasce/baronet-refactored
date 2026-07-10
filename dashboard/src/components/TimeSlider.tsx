@@ -1,56 +1,52 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDashboard } from '../context/DashboardContext';
 
 export default function TimeSlider() {
   const { currentTimestamp, setCurrentTimestamp, isReplaying, setIsReplaying, replayRange, setReplayRange } = useDashboard();
+  const [playbackSpeed, setPlaybackSpeed] = useState(1); // 1x, 2x, 5x
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setHours(d.getHours() - 24);
+    return d.toISOString().slice(0, 16);
+  });
+  const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0, 16));
   const animationRef = useRef<number>();
 
   useEffect(() => {
-    // Mocking a replay range for the last 24 hours if not set
-    if (!replayRange) {
-      const now = Date.now();
-      const oneDayAgo = now - 24 * 60 * 60 * 1000;
-      setReplayRange([oneDayAgo, now]);
-      setCurrentTimestamp(oneDayAgo);
+    // If user changes dates, update the replay range
+    const start = new Date(startDate).getTime();
+    const end = new Date(endDate).getTime();
+    if (start < end) {
+      setReplayRange([start, end]);
+      if (!currentTimestamp || currentTimestamp < start || currentTimestamp > end) {
+        setCurrentTimestamp(start);
+      }
     }
-  }, [replayRange, setReplayRange, setCurrentTimestamp]);
+  }, [startDate, endDate, setReplayRange, setCurrentTimestamp]);
 
   useEffect(() => {
     if (isReplaying && replayRange) {
-      const play = () => {
-        setCurrentTimestamp((prev) => {
-          if (!prev) return replayRange[0];
-          const next = prev + 5 * 60 * 1000; // Increment by 5 mins per frame for speed
-          if (next >= replayRange[1]) {
-            setIsReplaying(false);
-            return replayRange[1];
-          }
-          return next;
-        });
-        animationRef.current = requestAnimationFrame(play);
-      };
-      
-      // We throttle it a bit using setTimeout within rAF, but for simplicity let's just use an interval
       const interval = setInterval(() => {
         setCurrentTimestamp((prev) => {
           if (!prev) return replayRange[0];
-          const next = prev + 15 * 60 * 1000; // Increment 15 mins
+          // Increment 5 mins per tick, multiplied by speed
+          const next = prev + 5 * 60 * 1000 * playbackSpeed; 
           if (next >= replayRange[1]) {
             setIsReplaying(false);
             return replayRange[1];
           }
           return next;
         });
-      }, 500); // update every 500ms
+      }, 500); // tick every 500ms
 
       return () => clearInterval(interval);
     }
-  }, [isReplaying, replayRange, setCurrentTimestamp, setIsReplaying]);
+  }, [isReplaying, replayRange, setCurrentTimestamp, setIsReplaying, playbackSpeed]);
 
   const toggleReplay = () => {
-    if (!isReplaying && currentTimestamp === replayRange?.[1]) {
+    if (!isReplaying && currentTimestamp && replayRange && currentTimestamp >= replayRange?.[1]) {
       // Reset to start if finished
       setCurrentTimestamp(replayRange[0]);
     }
@@ -67,7 +63,41 @@ export default function TimeSlider() {
   const progress = ((currentTimestamp - replayRange[0]) / (replayRange[1] - replayRange[0])) * 100;
 
   return (
-    <div className="bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-4 flex flex-col gap-2 shadow-xl w-full max-w-2xl mx-auto">
+    <div className="bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-4 flex flex-col gap-3 shadow-xl w-full max-w-2xl mx-auto">
+      <div className="flex justify-between items-center text-xs text-slate-300 gap-4">
+        <div className="flex items-center gap-2">
+          <span>Start:</span>
+          <input 
+            type="datetime-local" 
+            className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200"
+            value={startDate}
+            onChange={e => setStartDate(e.target.value)}
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <span>End:</span>
+          <input 
+            type="datetime-local" 
+            className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200"
+            value={endDate}
+            onChange={e => setEndDate(e.target.value)}
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <span>Speed:</span>
+          <select 
+            className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200"
+            value={playbackSpeed}
+            onChange={e => setPlaybackSpeed(Number(e.target.value))}
+          >
+            <option value={1}>1x</option>
+            <option value={2}>2x</option>
+            <option value={5}>5x</option>
+            <option value={10}>10x</option>
+          </select>
+        </div>
+      </div>
+
       <div className="flex items-center gap-4">
         <button 
           onClick={toggleReplay}

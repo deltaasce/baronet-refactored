@@ -1,21 +1,10 @@
+import * as h3 from 'h3-js';
 import { db, admin } from '../utils/firestoreHelpers';
-import { getCachedWeather } from '../weather/weatherCache';
-import { getGridMetadata } from '../fusion/gisService';
-import { computeCompositeRiskScore } from '../fusion/dataFusionEngine';
-import { evaluateFlashFloodRisk } from '../fusion/floodRiskScorer';
+import { enrichWithFusion } from '../fusion/dataFusionEngine';
 import { getRemoteConfig } from 'firebase-admin/remote-config';
 
 export async function evaluateThreshold(aggId: string, h3Index: string, ruleBasedAnomalyScore: number, meanDelta: number, deviceCount: number, mlAnomalyScore = 0) {
-  let weather = await getCachedWeather(h3Index);
-  if (!weather) {
-    // default weather if not cached
-    weather = {
-      temp: 20, humidity: 50, dewPoint: 10, windSpeed: 0, windDirection: 0, conditions: 'unknown', rainProbability: 0
-    };
-  }
-  const metadata = await getGridMetadata(h3Index);
-
-  const ruleBasedScore = computeCompositeRiskScore(ruleBasedAnomalyScore, weather, metadata);
+  const { weather, metadata, compositeScore: ruleBasedScore, flashFloodRisk: flashFlood } = await enrichWithFusion(h3Index, meanDelta, ruleBasedAnomalyScore);
   
   // A/B testing logic
   let useMLForAlerts = false;
@@ -41,7 +30,7 @@ export async function evaluateThreshold(aggId: string, h3Index: string, ruleBase
     timestamp: admin.firestore.FieldValue.serverTimestamp()
   });
 
-  const flashFlood = evaluateFlashFloodRisk(meanDelta, weather, metadata);
+  // Removed redundant flashFlood evaluation here
 
   let tier: 'YELLOW' | 'ORANGE' | 'RED' | null = null;
   
@@ -55,7 +44,7 @@ export async function evaluateThreshold(aggId: string, h3Index: string, ruleBase
   
   await db.collection('alerts').doc(alertId).set({
     alertId,
-    h3Indices: [h3Index], // Add neighbors if multi-grid
+    h3Indices: [h3Index, ...h3.gridDisk(h3Index, 1)],
     tier,
     score: finalScore,
     meanDelta,

@@ -1,3 +1,4 @@
+// NOTE: This function is registered from dashboard/polygonBroadcast.ts. This file is kept for reference.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { db, messaging } from '../utils/firestoreHelpers';
 import * as h3 from 'h3-js';

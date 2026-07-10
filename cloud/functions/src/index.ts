@@ -10,3 +10,6 @@ export { modelInference } from './ml/modelInference';
 export { iotIngest } from './ingest/iotIngest';
 export { getPilotMetrics } from './dashboard/pilotMetricsApi';
 export { ingestNWSAlert } from './analytics/stormRetrospective';
+export { polygonBroadcast } from './dashboard/polygonBroadcast';
+export { getRealtimeAggregations } from './dashboard/realtimeApi';
+export { getHistoricalReplays } from './dashboard/historicalApi';

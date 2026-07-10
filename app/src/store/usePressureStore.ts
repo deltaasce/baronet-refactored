@@ -16,6 +16,7 @@ interface PressureState {
   addBatch: (readings: PressureReading[]) => void;
   updateDelta: (delta: PressureDelta) => void;
   reset: () => void;
+  setAggregations: (aggs: any[]) => void;
 }
 
 export const usePressureStore = create<PressureState>((set) => ({
@@ -59,5 +60,7 @@ export const usePressureStore = create<PressureState>((set) => ({
     deltaClassification: 'STABLE',
     isMonitoring: false,
     readingsCount: 0
-  })
+  }),
+
+  setAggregations: (aggs) => set({ aggregations: aggs })
 }));

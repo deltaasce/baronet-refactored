@@ -1,4 +1,5 @@
 import { PressureReading, PressureDelta, Trend, DeltaClassification } from '../../types/pressure';
+import { RemoteConfigService } from '../config/RemoteConfigService';
 
 export class PressureDeltaCalculator {
   static calculate(readings: PressureReading[]): PressureDelta {
@@ -42,8 +43,7 @@ export class PressureDeltaCalculator {
 
     const deltaHPa = currentMean - prevMean;
     const absDelta = Math.abs(deltaHPa);
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const thresholds = require('../config/RemoteConfigService').RemoteConfigService.getThresholds();
+    const thresholds = RemoteConfigService.getThresholds();
 
     let classification: DeltaClassification = 'STABLE';
     if (absDelta >= thresholds.extreme) classification = 'EXTREME';

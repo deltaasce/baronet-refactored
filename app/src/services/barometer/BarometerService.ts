@@ -9,9 +9,18 @@ class BarometerServiceImpl {
   private batchCallback: ((readings: PressureReading[]) => void) | null = null;
 
   async initialize(): Promise<boolean> {
-    if (!BarometerModule) return false;
-    this.isInitialized = await BarometerModule.isAvailable();
-    return this.isInitialized;
+    if (!BarometerModule) {
+      console.log('BarometerModule not available (no native module)');
+      return false;
+    }
+    try {
+      this.isInitialized = await BarometerModule.isAvailable();
+      return this.isInitialized;
+    } catch (error) {
+      console.error('BarometerModule init error:', error);
+      this.isInitialized = false;
+      return false;
+    }
   }
 
   async start(batchIntervalMs = 300000): Promise<void> {

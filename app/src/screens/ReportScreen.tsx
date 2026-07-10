@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, Image } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import * as ImagePicker from 'expo-image-picker';
-// Assume ApiClient and useLocation are available
-// import { ApiClient } from '../services/network/ApiClient';
-// import { useLocation } from '../hooks/useLocation';
+import { apiClient } from '../services/network/ApiClient';
+import { useLocation } from '../hooks/useLocation';
 import { Card } from '../components/common/Card';
 import { colors } from '../theme/colors';
 import { Camera, MapPin } from 'lucide-react-native';
@@ -28,9 +27,7 @@ export const ReportScreen = ({ navigation }: any) => {
   const [severity, setSeverity] = useState(2);
   const [image, setImage] = useState<string | null>(null);
   
-  // Mock hook usage
-  // const { currentH3 } = useLocation();
-  const currentH3 = '89283082803ffff'; 
+  const { h3Index: currentH3 } = useLocation();
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -48,14 +45,7 @@ export const ReportScreen = ({ navigation }: any) => {
 
   const handleSubmit = async () => {
     try {
-      /*
-      await ApiClient.post('/report', {
-        h3: currentH3,
-        type,
-        severity,
-        photoBase64: image,
-      });
-      */
+      await apiClient.post('/report', { h3: currentH3, type, severity, photoBase64: image });
       Alert.alert(
         'Report Submitted', 
         'Thank you for protecting your community.',

@@ -15,6 +15,23 @@
         { "fieldPath": "h3Index", "order": "ASCENDING" },
         { "fieldPath": "windowStart", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "alerts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "h3Index", "order": "ASCENDING" },
+        { "fieldPath": "tier", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "weather_data",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "h3Index", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

@@ -13,6 +13,8 @@ interface DashboardContextType {
   setTargetPolygon: (polygon: any | null) => void;
   targetH3Indices: string[];
   setTargetH3Indices: (indices: string[]) => void;
+  activeLayer: 'pressure' | 'heatmap' | 'floodrisk';
+  setActiveLayer: (layer: 'pressure' | 'heatmap' | 'floodrisk') => void;
 }
 
 const DashboardContext = createContext<DashboardContextType | undefined>(undefined);
@@ -23,6 +25,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const [replayRange, setReplayRange] = useState<[number, number] | null>(null);
   const [targetPolygon, setTargetPolygon] = useState<any | null>(null);
   const [targetH3Indices, setTargetH3Indices] = useState<string[]>([]);
+  const [activeLayer, setActiveLayer] = useState<'pressure' | 'heatmap' | 'floodrisk'>('pressure');
 
   return (
     <DashboardContext.Provider
@@ -37,6 +40,8 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
         setTargetPolygon,
         targetH3Indices,
         setTargetH3Indices,
+        activeLayer,
+        setActiveLayer,
       }}
     >
       {children}

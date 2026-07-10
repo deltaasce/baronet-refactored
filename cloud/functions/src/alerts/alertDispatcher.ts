@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions';
 import { messaging } from '../utils/firestoreHelpers';
+import { getAlertTemplate } from './alertTemplates';
 
 export async function dispatchAlert(h3: string, tier: string, messageText?: string) {
   const topics = [`h3_${h3}`];
@@ -9,7 +10,7 @@ export async function dispatchAlert(h3: string, tier: string, messageText?: stri
       tier,
       alertId: `${h3}_${Date.now()}`,
       h3Indices: JSON.stringify([h3]),
-      message: messageText || (tier === 'RED' ? 'IMMEDIATE FLOOD RISK on your block.' : 'Storm approaching your area.')
+      message: messageText || getAlertTemplate(tier)
     },
     condition: topics.map((t: string) => `'${t}' in topics`).join(' || ')
   };
@@ -32,7 +33,7 @@ export const alertDispatcher = functions.firestore
         h3Indices: JSON.stringify(alert.h3Indices),
         delta: alert.meanDelta?.toString() || '0',
         score: alert.score?.toString() || '0',
-        message: alert.tier === 'RED' ? 'IMMEDIATE FLOOD RISK on your block.' : 'Storm approaching your area.',
+        message: getAlertTemplate(alert.tier),
         weatherContext: alert.weatherContext ? JSON.stringify(alert.weatherContext) : '{}',
         floodRisk: alert.floodRisk ? JSON.stringify(alert.floodRisk) : '{}'
       },

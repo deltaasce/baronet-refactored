@@ -9,15 +9,12 @@ service cloud.firestore {
 
     // pressure_readings: Clients can ONLY create their own, cannot read or update
     match /pressure_readings/{docId} {
-      allow create: if isSignedIn() 
-                    && request.resource.data.deviceId == request.auth.uid
-                    && request.resource.data.readings.size() <= 100; // Prevent payload bloat
-      allow read, update, delete: if false; // Only Cloud Functions Admin SDK can read/delete
+      allow read, write: if false;
     }
 
     // alerts: Publicly readable, but only Admin SDK can write
     match /alerts/{alertId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if false; 
     }
 
@@ -28,13 +25,19 @@ service cloud.firestore {
     }
     
     match /user_reports/{reportId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.h3Index is string;
+      allow update, delete: if false;
     }
 
-    match /user_feedback/{feedbackId} {
-      allow create: if isSignedIn();
-      allow read, update, delete: if false; // Admin SDK only
+    match /grid_metadata/{gridId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /weather_data/{weatherId} {
+      allow read: if isSignedIn();
+      allow write: if false;
     }
 
     // Default deny all other collections (includes iot_devices, nws_alerts, storm_retrospectives)

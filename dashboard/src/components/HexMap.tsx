@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import DeckGL from '@deck.gl/react';
 // @ts-expect-error missing types
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
@@ -8,8 +8,10 @@ import Map from 'react-map-gl';
 import { useDashboard } from '../context/DashboardContext';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
-import DrawControl from './DrawControl';
+import PolygonDrawTool from './PolygonDrawTool';
 import { polygonToCells } from 'h3-js';
+import { getPressureHeatmapLayer } from './PressureHeatmap';
+import { getFloodRiskLayer } from './FloodRiskOverlay';
 
 interface GridAggregation {
   id: string;
@@ -26,21 +28,26 @@ export default function HexMap() {
   const [realtimeData, setRealtimeData] = useState<GridAggregation[]>([]);
   const [historyData, setHistoryData] = useState<GridAggregation[]>([]);
   const [tooltip, setTooltip] = useState<any>(null);
-  const { currentTimestamp, isReplaying, replayRange, setTargetPolygon, setTargetH3Indices } = useDashboard();
+  const { currentTimestamp, isReplaying, replayRange, setTargetPolygon, setTargetH3Indices, activeLayer } = useDashboard();
+
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
   // Fetch real-time SSE
   useEffect(() => {
     if (isReplaying) return;
 
-    const eventSource = new EventSource('/api/realtime');
+    const eventSource = new EventSource(`${process.env.NEXT_PUBLIC_FIREBASE_FUNCTIONS_URL}/getRealtimeAggregations`);
 
     eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setRealtimeData(data);
-      } catch (e) {
-        console.error('Error parsing SSE data', e);
-      }
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        try {
+          const data = JSON.parse(event.data);
+          setRealtimeData(data);
+        } catch (e) {
+          console.error('Error parsing SSE data', e);
+        }
+      }, 1000);
     };
 
     return () => {
@@ -51,7 +58,7 @@ export default function HexMap() {
   // Fetch History if replaying and range is set
   useEffect(() => {
     if (isReplaying && replayRange) {
-      fetch(`/api/history?start=${replayRange[0]}&end=${replayRange[1]}`)
+      fetch(`${process.env.NEXT_PUBLIC_FIREBASE_FUNCTIONS_URL}/getHistoricalReplays?start=${replayRange[0]}&end=${replayRange[1]}`)
         .then((res) => res.json())
         .then((data) => {
           if (!data.error) {
@@ -71,23 +78,30 @@ export default function HexMap() {
     return realtimeData;
   }, [realtimeData, historyData, isReplaying, currentTimestamp]);
 
-  const hexLayer = new H3HexagonLayer({
-    id: 'h3-hexagon-layer',
-    data: activeData,
-    pickable: true,
-    wireframe: false,
-    filled: true,
-    extruded: true,
-    elevationScale: 20,
-    getHexagon: (d: GridAggregation) => d.h3Index,
-    getFillColor: (d: GridAggregation) => {
-      if (d.meanDelta < -3) return [239, 68, 68, 200];
-      if (d.meanDelta < -1) return [245, 158, 11, 200];
-      return [16, 185, 129, 100];
-    },
-    getElevation: (d: GridAggregation) => Math.abs(d.meanDelta) * 100,
-    onHover: (info: any) => setTooltip(info.object ? info : null),
-  });
+  let activeDeckLayer: any;
+  if (activeLayer === 'floodrisk') {
+    activeDeckLayer = getFloodRiskLayer(activeData, (info: any) => setTooltip(info.object ? info : null));
+  } else if (activeLayer === 'heatmap') {
+    activeDeckLayer = getPressureHeatmapLayer(activeData);
+  } else {
+    activeDeckLayer = new H3HexagonLayer({
+      id: 'h3-hexagon-layer',
+      data: activeData,
+      pickable: true,
+      wireframe: false,
+      filled: true,
+      extruded: true,
+      elevationScale: 20,
+      getHexagon: (d: GridAggregation) => d.h3Index,
+      getFillColor: (d: GridAggregation) => {
+        if (d.meanDelta < -3) return [239, 68, 68, 200];
+        if (d.meanDelta < -1) return [245, 158, 11, 200];
+        return [16, 185, 129, 100];
+      },
+      getElevation: (d: GridAggregation) => Math.abs(d.meanDelta) * 100,
+      onHover: (info: any) => setTooltip(info.object ? info : null),
+    });
+  }
 
   const handleDrawCreate = (e: { features: any[] }) => {
     const feature = e.features[0];
@@ -116,14 +130,14 @@ export default function HexMap() {
           bearing: 0,
         }}
         controller={true}
-        layers={[hexLayer]}
+        layers={[activeDeckLayer]}
         getCursor={() => 'crosshair'}
       >
         <Map
           mapStyle="mapbox://styles/mapbox/dark-v11"
           mapboxAccessToken={MAPBOX_ACCESS_TOKEN}
         >
-          <DrawControl 
+          <PolygonDrawTool 
             position="top-right"
             displayControlsDefault={false}
             controls={{
@@ -143,8 +157,9 @@ export default function HexMap() {
           style={{ top: tooltip.y, left: tooltip.x }}
         >
           <div><strong>H3 Index:</strong> {tooltip.object.h3Index}</div>
-          <div><strong>Mean Delta:</strong> {tooltip.object.meanDelta.toFixed(2)} hPa</div>
+          <div><strong>Mean Delta:</strong> {tooltip.object.meanDelta?.toFixed(2)} hPa</div>
           <div><strong>Readings:</strong> {tooltip.object.count}</div>
+          {activeLayer === 'floodrisk' && <div><strong>Flood Risk:</strong> {tooltip.object.floodRiskScore ?? (tooltip.object.meanDelta < -2 ? 0.9 : 0.1)}</div>}
         </div>
       )}
     </div>

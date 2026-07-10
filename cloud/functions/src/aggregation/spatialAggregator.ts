@@ -1,6 +1,6 @@
 import * as functions from 'firebase-functions';
 import { db, admin } from '../utils/firestoreHelpers';
-// import { gridDisk } from 'h3-js'; // Server-side H3
+import { gridDisk } from 'h3-js';
 
 export const spatialAggregator = functions.firestore
   .document('pressure_readings/{docId}')
@@ -27,8 +27,16 @@ export const spatialAggregator = functions.firestore
       
       if (!doc.exists) {
         // Fetch neighbor data for gradient awareness
-        // const neighbors = gridDisk(h3Index, 1).filter((h: string) => h !== h3Index);
-        const neighborData: any[] = []; // Fetch aggregations for neighbors in parallel...
+        const neighbors = gridDisk(h3Index, 1).filter((h: string) => h !== h3Index);
+        
+        // Fetch recent aggregations for neighbors
+        const neighborData = await Promise.all(
+          neighbors.map(async (neighborId) => {
+            const neighborDocId = `${neighborId}_${windowStart}`;
+            const nDoc = await t.get(db.collection('grid_aggregations').doc(neighborDocId));
+            return nDoc.exists ? nDoc.data() : null;
+          })
+        ).then(res => res.filter(n => n !== null));
         
         t.set(aggRef, {
           h3Index,
@@ -39,21 +47,25 @@ export const spatialAggregator = functions.firestore
           meanDelta: data.delta.d,
           maxDelta: data.delta.d,
           stdDev: 0,
+          M2: 0,
           deltaRate: data.delta.d / (data.delta.dur / 60000), // hPa per min
           neighborData: neighborData
         });
       } else {
         const existing = doc.data()!;
         const newCount = existing.deviceCount + 1;
-        // Welford's online algorithm for stdDev or simple variance update
-        const newMeanDelta = ((existing.meanDelta * existing.deviceCount) + data.delta.d) / newCount;
+        const oldMeanDelta = existing.meanDelta;
+        const newMeanDelta = oldMeanDelta + (data.delta.d - oldMeanDelta) / newCount;
+        const newM2 = (existing.M2 || 0) + (data.delta.d - oldMeanDelta) * (data.delta.d - newMeanDelta);
+        const newStdDev = newCount > 1 ? Math.sqrt(newM2 / (newCount - 1)) : 0;
         
         t.update(aggRef, {
           deviceCount: newCount,
           meanPressure: ((existing.meanPressure * existing.deviceCount) + newPressure) / newCount,
           meanDelta: newMeanDelta,
           maxDelta: Math.max(existing.maxDelta, data.delta.d),
-          // Update stdDev logic...
+          M2: newM2,
+          stdDev: newStdDev,
         });
       }
     });

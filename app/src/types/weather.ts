@@ -4,4 +4,8 @@ export interface WeatherData {
   dewPoint: number;
   conditions: string;
   rainProbability: number;
+  windSpeed?: number;
+  visibility?: number;
+  icon?: string;
+  fetchedAt?: number;
 }

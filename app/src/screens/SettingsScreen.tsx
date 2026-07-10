@@ -3,12 +3,29 @@ import { View, Text, StyleSheet, Switch, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useContributionStore } from '../store/useContributionStore';
+import { usePressureStore } from '../store/usePressureStore';
+import { useBatteryImpact } from '../hooks/useBatteryImpact';
 
 export default function SettingsScreen() {
   const monitoring = useContributionStore(state => state.monitoring);
   const setMonitoring = useContributionStore(state => state.setMonitoring);
   const liteMode = useContributionStore(state => state.liteMode);
   const setLiteMode = useContributionStore(state => state.setLiteMode);
+  const isBarometerAvailable = usePressureStore(state => state.isBarometerAvailable);
+  const readingsCount = usePressureStore(state => state.readingsCount);
+  const { batteryUsedPercent } = useBatteryImpact();
+
+  const batteryDisplay = batteryUsedPercent > 0
+    ? `${batteryUsedPercent.toFixed(1)}%`
+    : 'Measuring…';
+  const batteryColor = batteryUsedPercent > 3
+    ? colors.orange
+    : batteryUsedPercent > 0
+      ? colors.success
+      : colors.textMuted;
+
+  const sensorStatus = isBarometerAvailable ? '● Active' : '○ Receiver Mode';
+  const sensorColor = isBarometerAvailable ? colors.success : colors.yellow;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -39,7 +56,7 @@ export default function SettingsScreen() {
             <View style={styles.rowText}>
               <Text style={styles.label}>BaroNet Lite Mode</Text>
               <Text style={styles.description}>
-                Reduces sensor polling from every 5 seconds to every 60 seconds and disables the live pressure trend chart animations. Ideal for older devices or when you want to minimize battery drain while still contributing to the network.
+                Receiver mode: collects no data, only receives emergency alerts. Ideal for phones without a barometer sensor or when you want to minimize battery usage.
               </Text>
               {liteMode && (
                 <View style={styles.activeTag}>
@@ -56,6 +73,27 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        {/* Battery Impact Section */}
+        <Text style={styles.sectionTitle}>BATTERY IMPACT</Text>
+        <View style={styles.card}>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Est. Daily Impact</Text>
+            <Text style={[styles.infoValue, { color: batteryColor }]}>
+              {batteryDisplay}
+            </Text>
+          </View>
+          <View style={styles.separator} />
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Readings Collected</Text>
+            <Text style={styles.infoValue}>{readingsCount}</Text>
+          </View>
+          <View style={styles.separator} />
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Target</Text>
+            <Text style={[styles.infoValue, { color: colors.success }]}>{'< 3% daily'}</Text>
+          </View>
+        </View>
+
         {/* About Section */}
         <Text style={styles.sectionTitle}>ABOUT</Text>
         <View style={styles.card}>
@@ -66,7 +104,7 @@ export default function SettingsScreen() {
           <View style={styles.separator} />
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Sensor Status</Text>
-            <Text style={[styles.infoValue, { color: colors.success }]}>● Active</Text>
+            <Text style={[styles.infoValue, { color: sensorColor }]}>{sensorStatus}</Text>
           </View>
           <View style={styles.separator} />
           <View style={styles.infoRow}>

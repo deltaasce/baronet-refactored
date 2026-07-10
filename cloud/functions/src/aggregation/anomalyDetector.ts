@@ -47,12 +47,29 @@ export async function detectAnomalies(
 export const anomalyDetector = functions.firestore
   .document('grid_aggregations/{aggId}')
   .onUpdate(async (change, context) => {
-    const data = change.after.data() as GridAggregation;
+    const data = change.after.data() as GridAggregation & { windowStart: any };
     
-    // In a real scenario, we would fetch neighbor aggregations from Firestore here
-    // For now, we just pass the target aggregation as the only element
-    // This is because the actual neighbor fetching logic would require DB calls
-    const result = await detectAnomalies(data, [data]);
+    // Fetch neighbor aggregations from Firestore
+    const { db } = await import('../utils/firestoreHelpers');
+    const neighbors = h3.gridDisk(data.h3Index, 1);
+    
+    // Chunk array since 'in' operator max is 10 elements
+    const neighborChunks = [];
+    for (let i = 0; i < neighbors.length; i += 10) {
+      neighborChunks.push(neighbors.slice(i, i + 10));
+    }
+    
+    let allAggs: GridAggregation[] = [];
+    for (const chunk of neighborChunks) {
+      const snap = await db.collection('grid_aggregations')
+        .where('windowStart', '==', data.windowStart)
+        .where('h3Index', 'in', chunk)
+        .get();
+      
+      allAggs = allAggs.concat(snap.docs.map(d => d.data() as GridAggregation));
+    }
+    
+    const result = await detectAnomalies(data, allAggs);
 
     if (result.isAnomaly) {
       await evaluateThreshold(context.params.aggId, data.h3Index, result.score, data.meanDelta, data.deviceCount, data.mlAnomalyScore || 0);

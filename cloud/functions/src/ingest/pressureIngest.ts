@@ -16,8 +16,29 @@ export const pressureIngest = functions.https.onRequest(async (req, res) => {
 
   const payload = parseResult.data;
 
-  // Rate limiting logic (e.g., check Redis or Firestore counter for deviceId)
-  // ...
+  // Distributed Rate limiting using Firestore
+  const rateLimitRef = db.collection('rate_limits').doc(payload.deviceId);
+  
+  try {
+    await db.runTransaction(async (transaction) => {
+      const doc = await transaction.get(rateLimitRef);
+      const now = Date.now();
+      
+      if (doc.exists) {
+        const lastPing = doc.data()?.lastPing || 0;
+        if (now - lastPing < 60000) {
+          throw new Error('RATE_LIMIT_EXCEEDED');
+        }
+      }
+      transaction.set(rateLimitRef, { lastPing: now }, { merge: true });
+    });
+  } catch (error: any) {
+    if (error.message === 'RATE_LIMIT_EXCEEDED') {
+      res.status(429).json({ error: 'Too Many Requests - Max 1 batch/min' });
+      return;
+    }
+    throw error;
+  }
 
   const expireAt = new Date(Date.now() + 72 * 60 * 60 * 1000); // 72 hours TTL
 

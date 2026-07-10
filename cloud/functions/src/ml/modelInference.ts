@@ -6,7 +6,8 @@ import { InferenceSession, Tensor } from 'onnxruntime-node';
 
 // CRITICAL: Load model in global scope to persist across warm invocations
 let session: InferenceSession | null = null;
-const MODEL_PATH = path.join(__dirname, '../../../ml/models/rf_model.onnx');
+// NOTE: The model must be deployed with the functions (e.g. in the ml_models/ directory)
+const MODEL_PATH = path.join(__dirname, '../ml_models/rf_model.onnx');
 
 async function loadModel() {
   if (!session && fs.existsSync(MODEL_PATH)) {
@@ -29,10 +30,26 @@ export const modelInference = functions.firestore
       ? agg.neighborData.reduce((sum: number, n: any) => sum + n.meanDelta, 0) / agg.neighborData.length 
       : 0;
 
-    // Mocking weather/metadata fetch for brevity; in production, fetch from grid_metadata and weather_data
-    const elevation = 15.0; 
-    const drainageClassEncoded = 2; // MODERATE
-    const temp = 22.0, humidity = 80.0, dewPoint = 18.0;
+    const db = admin.firestore();
+    const [metaDoc, weatherSnapshot] = await Promise.all([
+      db.collection('grid_metadata').doc(agg.h3Index).get(),
+      db.collection('weather_data')
+        .where('h3Index', '==', agg.h3Index)
+        .orderBy('timestamp', 'desc')
+        .limit(1)
+        .get()
+    ]);
+    
+    const meta = metaDoc.data() || {};
+    const weather = weatherSnapshot.empty ? {} : weatherSnapshot.docs[0].data();
+
+    const elevation = meta.elevation ?? 15.0;
+    const drainageMap: Record<string, number> = { 'POOR': 1, 'MODERATE': 2, 'GOOD': 3 };
+    const drainageClassEncoded = drainageMap[meta.drainageClass] ?? 2;
+    
+    const temp = weather.temp ?? 22.0;
+    const humidity = weather.humidity ?? 80.0;
+    const dewPoint = weather.dewPoint ?? 18.0;
 
     const meanDelta = agg.meanDelta || 0;
     const stdDev = agg.stdDev || 0;

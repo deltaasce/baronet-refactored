@@ -1,18 +1,34 @@
-import joblib
-import json
-import skl2onnx
-from onnxtflite import convert_onnx_to_tflite
+import os
+import tensorflow as tf
 
-def export_models(model, X_sample):
-    # 1. Save full ensemble for Cloud Functions (Python/Node via REST or native binding)
-    joblib.dump(model, 'models/baronet_ensemble_v1.joblib')
+def export_models():
+    print("Loading trained Keras model...")
+    model_path = '../models/baronet_ensemble'
+    if not os.path.exists(model_path):
+        print(f"Model not found at {model_path}. Run train.py first.")
+        return
+
+    # Load the Keras model
+    model = tf.keras.models.load_model(model_path)
     
-    # 2. Convert Random Forest to ONNX, then to TFLite
-    initial_type = [('float_input', skl2onnx.common.data_types.FloatTensorType([None, X_sample.shape[1]]))]
-    onnx_model = skl2onnx.convert_sklearn(model.rf_classifier, initial_types=initial_type)
+    print("Full ensemble already saved for Cloud Functions at", model_path)
     
-    with open("models/rf_model.onnx", "wb") as f:
-        f.write(onnx_model.SerializeToString())
-        
-    # Convert ONNX to TFLite (requires onnxtflite library)
-    convert_onnx_to_tflite("models/rf_model.onnx", "models/rf_model.tflite")
+    print("Converting full ensemble to TFLite...")
+    converter = tf.lite.TFLiteConverter.from_keras_model(model)
+    
+    # Optimize for edge deployment
+    converter.optimizations = [tf.lite.Optimize.DEFAULT]
+    
+    tflite_model = converter.convert()
+    
+    tflite_path = "../models/baronet_ensemble.tflite"
+    with open(tflite_path, "wb") as f:
+        f.write(tflite_model)
+    print(f"TFLite model saved to {tflite_path}")
+
+    # Also export SavedModel for cloud inference
+    model.save('../models/baronet_cloud_model')
+    print("SavedModel exported to ../models/baronet_cloud_model")
+
+if __name__ == '__main__':
+    export_models()

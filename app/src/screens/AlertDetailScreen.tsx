@@ -4,8 +4,9 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import { useAlertStore } from '../store/useAlertStore';
 import { AlertPayload } from '../types/alert';
 import Share from 'react-native-share';
+import firestore from '@react-native-firebase/firestore';
 
-// Note: Mocks for StormMap and HexGridOverlay
+// TODO: Replace with real map components from components/map/
 const StormMap = ({ h3Indices }: { h3Indices: string[] }) => (
   <View style={styles.mapMock}>
     <Text style={styles.mapText}>StormMap: Centered on {h3Indices[0] || 'Unknown'}</Text>
@@ -31,9 +32,20 @@ export const AlertDetailScreen = () => {
     if (foundAlert) {
       setAlert(foundAlert);
     } else {
-      // Fallback: Fetch from Firestore in a real scenario
-      // For now, we mock fetching from Firestore
-      console.log(`Alert ${alertId} not in store. Need to fetch from Firestore.`);
+      console.log(`Alert ${alertId} not in store. Fetching from Firestore.`);
+      firestore().collection('alerts').doc(alertId).get().then(doc => {
+        if (doc.exists) {
+          const data = doc.data();
+          setAlert({
+            alertId: doc.id,
+            tier: data?.tier || 'YELLOW',
+            h3Indices: data?.h3Indices ? (typeof data.h3Indices === 'string' ? JSON.parse(data.h3Indices) : data.h3Indices) : [],
+            delta: data?.delta,
+            score: data?.score || 0,
+            message: data?.message || 'No details available'
+          });
+        }
+      }).catch(err => console.error("Error fetching alert:", err));
     }
   }, [alertId, activeAlerts]);
 

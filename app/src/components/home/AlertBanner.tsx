@@ -2,10 +2,15 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Text, TouchableOpacity, StyleSheet, View } from 'react-native';
 import { useAlertStore } from '../../store/useAlertStore';
 import { colors } from '../../theme/colors';
-import { AlertTriangle } from 'lucide-react-native';
 
+/**
+ * AlertBanner — slides in from top when there is an active alert.
+ * Uses a native emoji (⚠️) instead of lucide-react-native's AlertTriangle icon,
+ * which may not render correctly in bare React Native.
+ */
 export const AlertBanner = ({ navigation }: any) => {
-  const activeAlert = useAlertStore((state: any) => state.activeAlert);
+  const activeAlerts = useAlertStore((state: any) => state.activeAlerts);
+  const activeAlert = activeAlerts && activeAlerts.length > 0 ? activeAlerts[activeAlerts.length - 1] : null;
   const translateY = useRef(new Animated.Value(-150)).current;
 
   useEffect(() => {
@@ -36,15 +41,15 @@ export const AlertBanner = ({ navigation }: any) => {
       <TouchableOpacity 
         style={[styles.banner, { backgroundColor: bgColor }]}
         activeOpacity={0.8}
-        onPress={() => navigation.navigate('AlertDetail', { alertId: activeAlert.alertId })}
+        onPress={() => navigation?.navigate?.('AlertDetail', { alertId: activeAlert.alertId })}
       >
-        <AlertTriangle color="#FFFFFF" size={24} style={styles.icon} />
+        <Text style={styles.icon}>⚠️</Text>
         <View style={styles.textContainer}>
           <Text style={styles.title}>
             {activeAlert.tier} ALERT
           </Text>
           <Text style={styles.message}>
-            Severe pressure drop detected in your area. Tap for details.
+            {activeAlert.message || 'Severe pressure drop detected in your area. Tap for details.'}
           </Text>
         </View>
       </TouchableOpacity>
@@ -72,6 +77,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   icon: {
+    fontSize: 24,
     marginRight: 12,
   },
   textContainer: {

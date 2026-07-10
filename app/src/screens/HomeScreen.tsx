@@ -46,7 +46,7 @@ export default function HomeScreen() {
         <ContributionCounter />
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Data refreshes every 5 seconds</Text>
+          <Text style={styles.footerText}>Data refreshes every 5 minutes (Hardware Batched)</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

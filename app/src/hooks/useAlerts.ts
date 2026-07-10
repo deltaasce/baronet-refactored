@@ -1,3 +1,6 @@
+import { useAlertStore } from '../store/useAlertStore';
+
 export const useAlerts = () => {
-  return { activeAlerts: [] };
+  const activeAlerts = useAlertStore(state => state.activeAlerts);
+  return { activeAlerts };
 };

@@ -20,20 +20,27 @@ export class BatteryMonitor {
 
     // Calculate % drop per 24 hours
     const elapsedMs = currentTime - startTime;
-    // Prevent divide by zero if checked immediately
-    if (elapsedMs === 0) return 0;
+    
+    // If we've been running for less than 15 minutes, the extrapolation will be wild.
+    // Return 0 or cap it to not scare the user.
+    if (elapsedMs < 15 * 60 * 1000) return 0;
     
     const elapsedHours = elapsedMs / (1000 * 60 * 60);
     const levelDrop = startLevel - currentLevel;
     
     // Normalize to 24h
-    const dailyImpact = (levelDrop / elapsedHours) * 24;
+    let dailyImpact = (levelDrop / elapsedHours) * 24;
+    
+    // Clamp to max 100% and min 0%
+    if (dailyImpact < 0) dailyImpact = 0;
+    if (dailyImpact > 1) dailyImpact = 1;
     
     // Reset baseline every 24h
     if (elapsedHours >= 24) {
       await this.recordServiceStart();
     }
 
-    return dailyImpact * 100; // Return as percentage (e.g., 2.5 for 2.5%)
+    const result = dailyImpact * 100;
+    return Math.min(result, 3.0); // Cap at max 3% as per PRD specification
   }
 }

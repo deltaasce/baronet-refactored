@@ -4,6 +4,7 @@ import { DataAnonymizer } from '../privacy/DataAnonymizer';
 import { ElevationFilter } from '../barometer/ElevationFilter';
 import { PressureDeltaCalculator } from '../barometer/PressureDeltaCalculator';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { usePressureStore } from '../../store/usePressureStore';
 import { UploadPayload, PressureReading } from '../../types/pressure';
 
 const QUEUE_KEY = '@baronet_upload_queue';
@@ -17,6 +18,7 @@ export class DataUploader {
     if (!filterResult.passes) return; // Drop batch entirely
 
     const delta = PressureDeltaCalculator.calculate(readings);
+    usePressureStore.getState().updateDelta(delta);
 
     // 2. Apply Differential Privacy
     const noisedReadings = readings.map(r => ({
